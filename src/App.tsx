@@ -121,6 +121,20 @@ function VaultMemory({prof,say}:any){
   <p className='text-xs text-slate-500'>The on/off setting is saved to your account. The passphrase itself is kept only on this device and expires after 3 hours. When it expires, the box unticks and you will be asked for the passphrase again.</p>
  </div>};
 
+function SignInMethods(){
+ const [ids,setIds]=useState<any[]>([]);const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
+ const load=async()=>{const {data}=await sb.auth.getUserIdentities();setIds(data?.identities||[])};
+ useEffect(()=>{load()},[]);
+ const g=ids.find((i:any)=>i.provider==='google');const hasEmail=ids.some((i:any)=>i.provider==='email');
+ const link=async()=>{setMsg('');setBusy(true);const {error}=await sb.auth.linkIdentity({provider:'google',options:{redirectTo:location.origin}});setBusy(false);if(error)setMsg(error.message)};
+ const unlink=async()=>{if(!g)return;if(ids.length<2)return setMsg('Keep at least one other sign-in method before disconnecting Google.');setBusy(true);const {error}=await sb.auth.unlinkIdentity(g);setBusy(false);if(error)return setMsg(error.message);setMsg('Google disconnected.');load()};
+ return <div className='space-y-3'>
+  <div className='flex items-center justify-between text-sm'><span>Email and password</span><span className='text-xs text-emerald-600'>{hasEmail?'Connected':'Not set'}</span></div>
+  <div className='flex items-center justify-between text-sm gap-2'><span className='min-w-0 truncate'>Google{g?' ('+(g.identity_data?.email||'linked')+')':''}</span>{g?<Btn kind='ghost' onClick={unlink} disabled={busy}>Disconnect</Btn>:<Btn kind='ghost' onClick={link} disabled={busy}>Connect Google</Btn>}</div>
+  {msg&&<p className='text-xs text-slate-500'>{msg}</p>}
+  <p className='text-xs text-slate-500'>Connecting Google lets you sign in with the same Embun account and data. You must keep at least one other sign-in method.</p>
+ </div>};
+
 function Analytics({tx,accs,cats,groups}:any){
  const [p,setP]=useState('month');const [acc,setAcc]=useState('all');
  const cur=acc==='all'?'MYR':(accs.find((a:any)=>a.id===acc)?.currency||'MYR');
@@ -232,7 +246,7 @@ function Main({session,pw}:any){
  const settingsView=()=><div className='space-y-5'>{Header('Settings')}
  <Card className='space-y-4'><div className='font-semibold'>Appearance</div><div className='flex gap-2'>{[['system','System'],['light','Light'],['dark','Dark']].map(x=><button key={x[0]} onClick={()=>setPref({theme:x[0]})} className={cx('flex-1 rounded-xl py-2 text-sm font-semibold',(prof.theme||'system')===x[0]?'text-white':'bg-slate-100 dark:bg-zinc-800')} style={(prof.theme||'system')===x[0]?{background:ACCENT}:undefined}>{x[1]}</button>)}</div><div><div className='text-sm mb-2'>Accent colour</div><div className='flex items-center gap-2.5 flex-wrap'>{COLOURS.map(c=><button key={c} onClick={()=>setPref({accent_colour:c})} className={cx('h-8 w-8 rounded-full transition',(prof.accent_colour||'#0ea5a4')===c?'ring-[3px] ring-offset-2 ring-accent dark:ring-offset-zinc-900':'')} style={{background:c}}/>)}<label className='relative h-8 w-8 rounded-full grid place-items-center bg-slate-100 dark:bg-zinc-800 cursor-pointer'><input type='color' value={prof.accent_colour||'#0ea5a4'} onChange={e=>setPref({accent_colour:e.target.value})} className='absolute inset-0 opacity-0 cursor-pointer w-full h-full'/><Icon n='plus' size={14}/></label></div></div></Card>
  <Card className='space-y-3'><div className='font-semibold'>Privacy mode</div><p className='text-xs text-slate-500'>Choose what the eye button hides. Tap the eye on any screen to hide or show.</p>{[['balances','Show everything, hide balances only'],['all','Show everything, hide balances, amounts and merchants']].map(x=><label key={x[0]} className='flex items-center justify-between text-sm py-1 cursor-pointer'><span>{x[1]}</span><input type='radio' className='h-4 w-4 accent-current' checked={hideMode===x[0]} onChange={()=>setHideMode(x[0])}/></label>)}</Card>
- <Card className='space-y-3'><div className='font-semibold'>Security</div>{!NATIVE&&<VaultMemory prof={prof} say={say}/>}<RekeyPanel email={session.user.email} onRekey={rekey}/></Card>
+ <Card className='space-y-3'><div className='font-semibold'>Security</div><SignInMethods/>{!NATIVE&&<VaultMemory prof={prof} say={say}/>}<RekeyPanel email={session.user.email} onRekey={rekey}/></Card>
  <Card><div className='flex items-center justify-between mb-3'><div className='font-semibold'>Categories & tags</div><Btn onClick={()=>setM({t:'cat'})}>New</Btn></div><div className='flex flex-wrap gap-2'>{d.cats.map((c:any)=><button key={c.id} onClick={()=>setM({t:'cat',data:c})} className='inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium' style={{background:c.colour+'22',color:c.colour}}>{catIcon(c,15)} {c.name}</button>)}</div></Card>
  <Card><div className='font-semibold mb-3'>Devices</div><Devices did={did} uid={uid}/></Card>
  <Card><div className='font-semibold mb-3'>Import, export & cloud backup</div><Btn kind='ghost' className='w-full mb-3' onClick={()=>d.accs.length?setM({t:'import'}):say('Add an account first')}><span className='inline-flex items-center gap-1.5'><Icon n='upload' size={16}/>Import CSV (Wallet, Spendee, Money Manager, Toshl)</span></Btn><Backup exportCSV={exportCSV} say={say}/></Card>
