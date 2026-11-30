@@ -140,6 +140,60 @@ function SignInMethods(){
   <p className='text-xs text-slate-500'>Connecting Google lets you sign in with the same Embun account and data. You must keep at least one other sign-in method.</p>
  </div>};
 
+function LegalPage(){
+ const back=()=>{if(window.history.length>1){window.history.back()}else{location.hash=''}};
+ const H=(t:string)=><h2 className='font-semibold text-slate-900 dark:text-slate-100 mt-5 mb-2'>{t}</h2>;
+ return <div className='min-h-screen p-4 pb-10 text-slate-900 dark:text-slate-100 bg-[#f2f2f7] dark:bg-black'><div className='max-w-2xl mx-auto space-y-4'>
+  <div className='flex items-center gap-3 pt-2'><button onClick={back} className='rounded-xl bg-white dark:bg-zinc-900 px-3 py-2 text-sm font-semibold shadow-sm'>Back</button><h1 className='text-xl font-bold tracking-tight'>Privacy Policy and Terms of Service</h1></div>
+  <Card className='text-sm leading-relaxed text-slate-600 dark:text-slate-300'>
+   <p className='text-xs text-slate-500'>Version {PRIVACY_VERSION}. Last updated 25 November 2026. Language: English. This document is provided for Malaysian users under the Personal Data Protection Act 2010 (PDPA) and for California residents under the CCPA and CPRA.</p>
+   <h2 className='font-semibold text-slate-900 dark:text-slate-100 mt-5 mb-2'>Part A: Privacy Policy</h2>
+   {H('1. Who we are')}
+   <p>Embun is a personal finance record-keeping app operated by the app operator. A Data Protection Officer has not yet been appointed. Until one is appointed, privacy questions can be raised through the Delete my account and export features in Settings.</p>
+   {H('2. Personal data we collect')}
+   <ul className='list-disc pl-5 space-y-1'><li>Account data: email address and a password hash (never the password itself), or the Google account identifier when you sign in with Google.</li><li>Records you enter: institutions, accounts, transactions, budget pots, subscriptions, categories and contacts (including bank account numbers, DuitNow IDs and QR images if you add them).</li><li>Device data: a device name, browser or app type, last active time, and a hashed region value derived from your time zone.</li><li>Settings: theme, accent colour and privacy display preferences.</li><li>Consent records: the time you agreed to this notice and the notice version.</li></ul>
+   {H('3. Why we use it')}
+   <p>To provide the app to you, keep you signed in across devices, show your records, protect your account, send you requested exports, and keep records of consent. We do not use your data for advertising, and we do not sell it.</p>
+   {H('4. Encryption and plain-text fields')}
+   <p>Selected sensitive fields (balances, amounts, merchants, notes, account numbers and contact details) are encrypted in your browser before they are stored, using AES-256-GCM and ChaCha20-Poly1305. The decryption key is derived from your vault passphrase and is not stored on our servers. Other fields, such as institution names, categories and dates, are stored as plain text so the app can work. If you forget your vault passphrase, the encrypted fields cannot be recovered.</p>
+   {H('5. Where your data is stored')}
+   <p>Data is hosted by Supabase in the Singapore region (ap-southeast-1). This means personal data is transferred and stored outside Malaysia. By agreeing to this notice you consent to that transfer. The app is served through Vercel.</p>
+   {H('6. How long we keep it')}
+   <p>Your data is kept until you delete your account. Deleting your account removes your account and all records linked to it from our database. Backup files you download are kept on your own device and are not affected.</p>
+   {H('7. Disclosure')}
+   <p>We share personal data only with the service providers needed to run the app (hosting and database providers), or where the law requires it. We do not share data with advertisers or data brokers.</p>
+   {H('8. Your rights under the PDPA')}
+   <ul className='list-disc pl-5 space-y-1'><li>Access: export all your data from Settings (Backup and Export).</li><li>Correction: edit any record in the app.</li><li>Withdraw consent and delete: Delete my account and all data in Settings.</li><li>Complaints: you may contact the Personal Data Protection Department (JPDP) of Malaysia.</li></ul>
+   {H('9. Your rights under the CCPA and CPRA (California)')}
+   <p>You may request to know what personal information we hold about you, to correct it, and to delete it. We do not sell or share personal information for cross-context behavioural advertising, and we will not discriminate against you for exercising these rights. You can act on these requests directly in Settings.</p>
+   {H('10. Security')}
+   <p>Access to records is limited by row-level security so that each signed-in user can read only their own records. Sessions end when you sign out or after the inactivity period set for your device. You are responsible for keeping your sign-in and vault passphrase safe.</p>
+   {H('11. Changes to this notice')}
+   <p>If we change this notice, we will show the new version in the app and ask you to agree to it again where the law requires.</p>
+   <h2 className='font-semibold text-slate-900 dark:text-slate-100 mt-8 mb-2'>Part B: Terms of Service</h2>
+   {H('1. Acceptance')}
+   <p>By creating an account or using Embun, you agree to these terms. If you do not agree, do not use the app.</p>
+   {H('2. What Embun is')}
+   <p>Embun is a personal record-keeping tool for your own finances. It does not connect to banks, does not move money, and does not provide financial, tax or legal advice. The numbers shown are only as accurate as the records you enter.</p>
+   {H('3. Your account')}
+   <p>You must be at least 18 years old and provide accurate information. You are responsible for all activity under your account and for keeping your sign-in and vault passphrase confidential.</p>
+   {H('4. Acceptable use')}
+   <p>Do not attempt to access other users' records, interfere with the service, reverse engineer it for unauthorised access, or use it for unlawful purposes.</p>
+   {H('5. Backups and your data')}
+   <p>You can export your data at any time. We recommend keeping your own backups. Embun is provided as is and we are not liable for loss of data caused by forgotten passphrases, device loss, or deletion of your account.</p>
+   {H('6. Availability')}
+   <p>The service is provided without a guarantee of uninterrupted availability. Features may change; significant changes are listed in the update log in About Embun.</p>
+   {H('7. Ending the service')}
+   <p>You may stop using Embun and delete your account at any time from Settings. We may suspend or end accounts that breach these terms.</p>
+   {H('8. Limitation of liability')}
+   <p>To the extent permitted by law, Embun and its operator are not liable for indirect or consequential losses, including financial losses arising from decisions made using information in the app.</p>
+   {H('9. Governing law')}
+   <p>These terms are governed by the laws of Malaysia. Consumers in California retain any non-waivable rights under California law.</p>
+   {H('10. Contact')}
+   <p>Data Protection Officer and contact details: to be confirmed by the operator before public release.</p>
+  </Card>
+ </div></div>};
+
 function ForgotPage(){
  const [email,setEmail]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
  const send=async()=>{if(!email.trim())return setMsg('Enter your email.');setBusy(true);const {error}=await sb.auth.resetPasswordForEmail(email.trim(),{redirectTo:location.origin+'/?reset=1'});setBusy(false);setMsg(error?error.message:'If an account exists for this email, a reset link has been sent. Open it on this device.')};
@@ -323,7 +377,12 @@ function Main({session,pw}:any){
  {toast&&<div className='fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] rounded-full bg-slate-900/95 text-white px-5 py-2.5 text-sm font-medium shadow-lg'>{toast}</div>}
  {modal()}</div>}
 
-export default function App(){
+class ErrorBoundary extends React.Component<any,any>{
+ constructor(p:any){super(p);this.state={err:null}}
+ static getDerivedStateFromError(e:any){return {err:e}}
+ render(){if(this.state.err){return <div className='min-h-screen grid place-items-center p-6 text-center text-slate-900 dark:text-slate-100 bg-[#f2f2f7] dark:bg-black'><div className='space-y-3'><h1 className='text-xl font-bold'>Something went wrong</h1><p className='text-sm text-slate-500'>{String(this.state.err?.message||this.state.err)}</p><button className='rounded-xl bg-teal-600 text-white px-4 py-2 font-semibold' onClick={()=>location.reload()}>Reload</button></div></div>}return this.props.children}}
+
+function AppInner(){
  if(location.search.includes('rekey=1')){try{sessionStorage.setItem('embun-rekey',String(Date.now()));history.replaceState(null,'',location.pathname+location.hash)}catch{}}
  const [hash,setHash]=useState(location.hash);
  useEffect(()=>{const f=()=>setHash(location.hash);window.addEventListener('hashchange',f);return()=>window.removeEventListener('hashchange',f)},[]);
@@ -338,3 +397,5 @@ export default function App(){
  if(!session)return <Auth onAuth={(p:string)=>setPw(p)}/>;
  if(!ready)return <Vault session={session} pw={pw} onReady={()=>{setPw('');setReady(true)}}/>;
  return <Main session={session} pw={pw}/>}
+
+export default function App(){return <ErrorBoundary><AppInner/></ErrorBoundary>}
