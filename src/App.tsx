@@ -65,7 +65,7 @@ function Auth({onAuth}:any){
  const [mode,setMode]=useState('in');const [email,setEmail]=useState('');const [pw,setPw]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);const [consent,setConsent]=useState(false);
  const signGoogle=async()=>{setMsg('');if(mode==='up'&&!consent){setMsg('Please read and agree to the Privacy Notice to create an account.');return}const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});if(error)setMsg(error.message)};
  const go=async()=>{setMsg('');if(mode==='up'&&!consent){setMsg('Please read and agree to the Privacy Notice to create an account.');return}setBusy(true);let r:any;if(mode==='in')r=await sb.auth.signInWithPassword({email:email.trim(),password:pw});else{r=await sb.auth.signUp({email:email.trim(),password:pw,options:{emailRedirectTo:location.origin}});if(!r.error&&!r.data.session)r=await sb.auth.signInWithPassword({email:email.trim(),password:pw})}setBusy(false);if(r.error){setMsg(r.error.message);return}if(r.data.session){if(mode==='up'&&r.data.user){await sb.from('profiles').update({privacy_consent_at:new Date().toISOString(),privacy_notice_version:PRIVACY_VERSION}).eq('id',r.data.user.id)}onAuth(pw)}};
- return <Shell><input className={inp} type='email' placeholder='Email' value={email} onChange={e=>setEmail(e.target.value)}/><PwField placeholder='Password (min. 8 characters)' value={pw} onChange={(e:any)=>setPw(e.target.value)} onKeyDown={(e:any)=>{if(e.key==='Enter')go()}}/>{mode==='up'&&<label className='flex gap-2.5 text-xs text-slate-500 leading-relaxed'><input type='checkbox' className='mt-0.5 h-4 w-4 shrink-0 accent-current' checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>I have read the Privacy Notice and consent to Embun collecting and processing my personal data as described, in line with the Personal Data Protection Act 2010 of Malaysia.</span></label>}{msg&&<p className='text-sm text-amber-600'>{msg}</p>}<Btn onClick={go} disabled={busy} className='w-full'>{mode==='in'?'Sign in':'Create account'}</Btn><div className='flex items-center gap-2 text-xs text-slate-400'><span className='flex-1 h-px bg-slate-200 dark:bg-zinc-800'/>or<span className='flex-1 h-px bg-slate-200 dark:bg-zinc-800'/></div><Btn kind='ghost' onClick={signGoogle} className='w-full'>Continue with Google</Btn><button className='text-sm text-accent w-full font-medium' onClick={()=>{setMode(mode==='in'?'up':'in');setMsg('')}}>{mode==='in'?'New here? Create an account':'Already registered? Sign in'}</button><a href='#legal' className='block text-center text-xs text-slate-500 underline'>Privacy Policy and Terms of Service</a></Shell>}
+ return <Shell><input className={inp} type='email' placeholder='Email' value={email} onChange={e=>setEmail(e.target.value)}/><PwField placeholder='Password (min. 8 characters)' value={pw} onChange={(e:any)=>setPw(e.target.value)} onKeyDown={(e:any)=>{if(e.key==='Enter')go()}}/>{mode==='up'&&<label className='flex gap-2.5 text-xs text-slate-500 leading-relaxed'><input type='checkbox' className='mt-0.5 h-4 w-4 shrink-0 accent-current' checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>I have read the Privacy Notice and consent to Embun collecting and processing my personal data as described, in line with the Personal Data Protection Act 2010 of Malaysia.</span></label>}{msg&&<p className='text-sm text-amber-600'>{msg}</p>}{mode==='in'&&<button className='text-xs text-accent font-medium text-right w-full' onClick={()=>{location.hash='forgot'}}>Forgot password?</button>}<Btn onClick={go} disabled={busy} className='w-full'>{mode==='in'?'Sign in':'Create account'}</Btn><div className='flex items-center gap-2 text-xs text-slate-400'><span className='flex-1 h-px bg-slate-200 dark:bg-zinc-800'/>or<span className='flex-1 h-px bg-slate-200 dark:bg-zinc-800'/></div><Btn kind='ghost' onClick={signGoogle} className='w-full'>Continue with Google</Btn><button className='text-sm text-accent w-full font-medium' onClick={()=>{setMode(mode==='in'?'up':'in');setMsg('')}}>{mode==='in'?'New here? Create an account':'Already registered? Sign in'}</button><a href='#legal' className='block text-center text-xs text-slate-500 underline'>Privacy Policy and Terms of Service</a></Shell>}
 
 function Vault({session,pw,onReady}:any){
  const [prof,setProf]=useState<any>(null);const [p1,setP1]=useState('');const [p2,setP2]=useState('');const [err,setErr]=useState('');const [busy,setBusy]=useState(false);
@@ -134,6 +134,30 @@ function SignInMethods(){
   {msg&&<p className='text-xs text-slate-500'>{msg}</p>}
   <p className='text-xs text-slate-500'>Connecting Google lets you sign in with the same Embun account and data. You must keep at least one other sign-in method.</p>
  </div>};
+
+function ForgotPage(){
+ const [email,setEmail]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
+ const send=async()=>{if(!email.trim())return setMsg('Enter your email.');setBusy(true);const {error}=await sb.auth.resetPasswordForEmail(email.trim(),{redirectTo:location.origin+'/?reset=1'});setBusy(false);setMsg(error?error.message:'If an account exists for this email, a reset link has been sent. Open it on this device.')};
+ return <div className='min-h-screen grid place-items-center p-5 text-slate-900 dark:text-slate-100'><div className='w-full max-w-sm space-y-4'>
+  <button onClick={()=>{location.hash=''}} className='text-sm text-accent font-medium'>Back to sign in</button>
+  <h1 className='text-2xl font-bold tracking-tight'>Forgot password</h1>
+  <p className='text-sm text-slate-500'>Enter your account email. We will send a link to choose a new account password. Your vault passphrase is not changed.</p>
+  <input className={inp} type='email' placeholder='Email' value={email} onChange={e=>setEmail(e.target.value)} onKeyDown={(e:any)=>{if(e.key==='Enter')send()}}/>
+  <Btn onClick={send} disabled={busy} className='w-full'>{busy?'Sending…':'Send reset link'}</Btn>
+  {msg&&<p className='text-sm text-slate-500'>{msg}</p>}
+ </div></div>};
+
+function NewPasswordPage({onDone}:any){
+ const [p1,setP1]=useState('');const [p2,setP2]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
+ const save=async()=>{setMsg('');if(p1.length<8)return setMsg('Use at least 8 characters.');if(p1!==p2)return setMsg('The two entries do not match.');setBusy(true);const {error}=await sb.auth.updateUser({password:p1});setBusy(false);if(error)return setMsg(error.message);onDone()};
+ return <div className='min-h-screen grid place-items-center p-5 text-slate-900 dark:text-slate-100'><div className='w-full max-w-sm space-y-4'>
+  <h1 className='text-2xl font-bold tracking-tight'>Choose a new password</h1>
+  <p className='text-sm text-slate-500'>This changes your account password only. Your vault passphrase stays the same.</p>
+  <PwField placeholder='New account password (min. 8 characters)' value={p1} onChange={(e:any)=>setP1(e.target.value)}/>
+  <PwField placeholder='Confirm new password' value={p2} onChange={(e:any)=>setP2(e.target.value)} onKeyDown={(e:any)=>{if(e.key==='Enter')save()}}/>
+  <Btn onClick={save} disabled={busy} className='w-full'>{busy?'Saving…':'Save new password'}</Btn>
+  {msg&&<p className='text-sm text-amber-600'>{msg}</p>}
+ </div></div>};
 
 function Analytics({tx,accs,cats,groups}:any){
  const [p,setP]=useState('month');const [acc,setAcc]=useState('all');
@@ -288,11 +312,13 @@ export default function App(){
  if(location.search.includes('rekey=1')){try{sessionStorage.setItem('embun-rekey',String(Date.now()));history.replaceState(null,'',location.pathname+location.hash)}catch{}}
  const [hash,setHash]=useState(location.hash);
  useEffect(()=>{const f=()=>setHash(location.hash);window.addEventListener('hashchange',f);return()=>window.removeEventListener('hashchange',f)},[]);
- if(hash==='#legal')return <LegalPage/>;
- const [session,setSession]=useState<any>(undefined);const [ready,setReady]=useState(false);const [pw,setPw]=useState<string>('');
+ const [session,setSession]=useState<any>(undefined);const [recovery,setRecovery]=useState(false);const [ready,setReady]=useState(false);const [pw,setPw]=useState<string>('');
  useEffect(()=>{const mark=()=>{try{localStorage.setItem('embun_last_active',String(Date.now()))}catch{}};const check=async()=>{const t=Number(localStorage.getItem('embun_last_active')||0);if(!NATIVE&&t&&Date.now()-t>IDLE_MS){lock();clearRem();setReady(false);setPw('');await removeThisDevice();await sb.auth.signOut()}};check();mark();let last=0;const act=()=>{const n=Date.now();if(n-last>15000){last=n;mark()}};const ev=['pointerdown','keydown','touchstart','scroll'];ev.forEach(e=>window.addEventListener(e,act,{passive:true}));const iv=setInterval(check,60000);const vis=()=>{if(document.visibilityState==='visible')check()};document.addEventListener('visibilitychange',vis);return()=>{ev.forEach(e=>window.removeEventListener(e,act));clearInterval(iv);document.removeEventListener('visibilitychange',vis)}},[]);
- useEffect(()=>{sb.auth.getSession().then(({data})=>setSession(data.session));const {data:l}=sb.auth.onAuthStateChange((_e,s)=>{setSession(s);if(!s){lock();clearRem();try{localStorage.removeItem('embun_tab')}catch{}setReady(false);setPw('')}});return()=>l.subscription.unsubscribe()},[]);
+ useEffect(()=>{sb.auth.getSession().then(({data})=>setSession(data.session));const {data:l}=sb.auth.onAuthStateChange((_e,s)=>{if(_e==='PASSWORD_RECOVERY')setRecovery(true);setSession(s);if(!s){lock();clearRem();try{localStorage.removeItem('embun_tab')}catch{}setReady(false);setPw('')}});return()=>l.subscription.unsubscribe()},[]);
+ if(hash==='#legal')return <LegalPage/>;
+ if(hash==='#forgot')return <ForgotPage/>;
  if(session===undefined)return <Splash/>;
+ if(recovery&&session)return <NewPasswordPage onDone={()=>setRecovery(false)}/>;
  if(!session)return <Auth onAuth={(p:string)=>setPw(p)}/>;
  if(!ready)return <Vault session={session} pw={pw} onReady={()=>{setPw('');setReady(true)}}/>;
  return <Main session={session} pw={pw}/>}
