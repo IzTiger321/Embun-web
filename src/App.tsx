@@ -62,10 +62,15 @@ function Form({title,fields,init,onSave,onClose,onDelete,extra,saveLabel='Save'}
  <div className='flex gap-2 pt-1'><Btn onClick={save} disabled={busy} className='flex-1'>{busy?'Saving…':saveLabel}</Btn>{onDelete&&<Btn kind='danger' onClick={async()=>{if(confirm('Delete this? This cannot be undone.')){try{await onDelete();onClose()}catch(e:any){setErr(e.message)}}}}><Icon n='trash' size={16}/></Btn>}</div></div></Modal>}
 
 function Auth({onAuth}:any){
- const [mode,setMode]=useState('in');const [email,setEmail]=useState('');const [pw,setPw]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);const [consent,setConsent]=useState(false);
- const signGoogle=async()=>{setMsg('');if(mode==='up'&&!consent){setMsg('Please read and agree to the Privacy Notice to create an account.');return}const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});if(error)setMsg(error.message)};
- const go=async()=>{setMsg('');if(mode==='up'&&!consent){setMsg('Please read and agree to the Privacy Notice to create an account.');return}setBusy(true);let r:any;if(mode==='in')r=await sb.auth.signInWithPassword({email:email.trim(),password:pw});else{r=await sb.auth.signUp({email:email.trim(),password:pw,options:{emailRedirectTo:location.origin}});if(!r.error&&!r.data.session)r=await sb.auth.signInWithPassword({email:email.trim(),password:pw})}setBusy(false);if(r.error){setMsg(r.error.message);return}if(r.data.session){if(mode==='up'&&r.data.user){await sb.from('profiles').update({privacy_consent_at:new Date().toISOString(),privacy_notice_version:PRIVACY_VERSION}).eq('id',r.data.user.id)}onAuth(pw)}};
- return <Shell><input className={inp} type='email' placeholder='Email' value={email} onChange={e=>setEmail(e.target.value)}/><PwField placeholder='Password (min. 8 characters)' value={pw} onChange={(e:any)=>setPw(e.target.value)} onKeyDown={(e:any)=>{if(e.key==='Enter')go()}}/>{mode==='up'&&<label className='flex gap-2.5 text-xs text-slate-500 leading-relaxed'><input type='checkbox' className='mt-0.5 h-4 w-4 shrink-0 accent-current' checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>I have read the Privacy Notice and consent to Embun collecting and processing my personal data as described, in line with the Personal Data Protection Act 2010 of Malaysia.</span></label>}{msg&&<p className='text-sm text-amber-600'>{msg}</p>}{mode==='in'&&<button className='text-xs text-accent font-medium text-right w-full' onClick={()=>{location.hash='forgot'}}>Forgot password?</button>}<Btn onClick={go} disabled={busy} className='w-full'>{mode==='in'?'Sign in':'Create account'}</Btn><div className='flex items-center gap-2 text-xs text-slate-400'><span className='flex-1 h-px bg-slate-200 dark:bg-zinc-800'/>or<span className='flex-1 h-px bg-slate-200 dark:bg-zinc-800'/></div><Btn kind='ghost' onClick={signGoogle} className='w-full'>Continue with Google</Btn><button className='text-sm text-accent w-full font-medium' onClick={()=>{setMode(mode==='in'?'up':'in');setMsg('')}}>{mode==='in'?'New here? Create an account':'Already registered? Sign in'}</button><a href='#legal' className='block text-center text-xs text-slate-500 underline'>Privacy Policy and Terms of Service</a></Shell>}
+ const [consent,setConsent]=useState(false);const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
+ const signGoogle=async()=>{setMsg('');if(!consent){setMsg('Please read and agree to the Privacy Notice to continue.');return}setBusy(true);const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});setBusy(false);if(error)setMsg(error.message)};
+ return <Shell>
+  <label className='flex gap-2.5 text-xs text-slate-500 leading-relaxed'><input type='checkbox' className='mt-0.5 h-4 w-4 shrink-0 accent-current' checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>I have read the Privacy Notice and consent to Embun collecting and processing my personal data as described, in line with the Personal Data Protection Act 2010 of Malaysia.</span></label>
+  {msg&&<p className='text-sm text-amber-600'>{msg}</p>}
+  <Btn onClick={signGoogle} disabled={busy} className='w-full'>{busy?'Opening Google…':'Continue with Google'}</Btn>
+  <p className='text-xs text-slate-500 text-center'>Sign in and sign up both use Google for now.</p>
+  <a href='#legal' className='block text-center text-xs text-slate-500 underline'>Privacy Policy and Terms of Service</a>
+ </Shell>};
 
 function Vault({session,pw,onReady}:any){
  const [prof,setProf]=useState<any>(null);const [p1,setP1]=useState('');const [p2,setP2]=useState('');const [err,setErr]=useState('');const [busy,setBusy]=useState(false);
@@ -104,7 +109,7 @@ function RekeyPanel({email,onRekey}:any){
  const send=async()=>{setMsg('');setBusy(true);const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin+'/?rekey=1'}});setBusy(false);if(error)return setMsg(error.message);setMsg('We emailed you a sign-in link. Open it on this device; it brings you back here to set a new passphrase.')};
  const save=async()=>{setMsg('');if(n1.length<8||n1!==n2)return setMsg('New passphrase must be at least 8 characters and both entries must match.');setBusy(true);try{await onRekey(n1);sessionStorage.removeItem(KEY);setStep('idle');setN1('');setN2('');setMsg('Vault passphrase changed.')}catch(e:any){setMsg(e.message)}setBusy(false)};
  if(step==='verified')return <div className='space-y-3'><p className='text-xs text-emerald-600'>Email verified. Enter a new vault passphrase.</p><PwField placeholder='New vault passphrase' value={n1} onChange={(e:any)=>setN1(e.target.value)}/><PwField placeholder='Confirm new passphrase' value={n2} onChange={(e:any)=>setN2(e.target.value)}/><Btn onClick={save} disabled={busy} className='w-full'>{busy?'Re-encrypting…':'Save new passphrase'}</Btn>{msg&&<p className='text-xs text-slate-500'>{msg}</p>}</div>;
- return <div className='space-y-2'><Btn kind='ghost' className='w-full' onClick={send} disabled={busy}>{busy?'Sending…':'Change vault passphrase (verify by email)'}</Btn>{msg&&<p className='text-xs text-slate-500'>{msg}</p>}</div>;
+ return <div className='space-y-2'><Btn kind='ghost' className='w-full' disabled onClick={()=>{}}>Change vault passphrase (coming soon)</Btn>{msg&&<p className='text-xs text-slate-500'>{msg}</p>}</div>;
 }
 
 function VaultMemory({prof,say}:any){
@@ -129,7 +134,7 @@ function SignInMethods(){
  const link=async()=>{setMsg('');setBusy(true);const {error}=await sb.auth.linkIdentity({provider:'google',options:{redirectTo:location.origin}});setBusy(false);if(error)setMsg(error.message)};
  const unlink=async()=>{if(!g)return;if(ids.length<2)return setMsg('Keep at least one other sign-in method before disconnecting Google.');setBusy(true);const {error}=await sb.auth.unlinkIdentity(g);setBusy(false);if(error)return setMsg(error.message);setMsg('Google disconnected.');load()};
  return <div className='space-y-3'>
-  <div className='flex items-center justify-between text-sm'><span>Email and password</span><span className='text-xs text-emerald-600'>{hasEmail?'Connected':'Not set'}</span></div>
+  <div className='flex items-center justify-between text-sm'><span>Email and password</span><span className='text-xs text-emerald-600'>{hasEmail?'Connected':'Not set'}</span>{!hasEmail&&<Btn kind='ghost' disabled onClick={()=>{}}>Add password (coming soon)</Btn>}</div>
   <div className='flex items-center justify-between text-sm gap-2'><span className='min-w-0 truncate'>Google{g?' ('+(g.identity_data?.email||'linked')+')':''}</span>{g?<Btn kind='ghost' onClick={unlink} disabled={busy}>Disconnect</Btn>:<Btn kind='ghost' onClick={link} disabled={busy}>Connect Google</Btn>}</div>
   {msg&&<p className='text-xs text-slate-500'>{msg}</p>}
   <p className='text-xs text-slate-500'>Connecting Google lets you sign in with the same Embun account and data. You must keep at least one other sign-in method.</p>
@@ -158,6 +163,16 @@ function NewPasswordPage({onDone}:any){
   <Btn onClick={save} disabled={busy} className='w-full'>{busy?'Saving…':'Save new password'}</Btn>
   {msg&&<p className='text-sm text-amber-600'>{msg}</p>}
  </div></div>};
+
+function TestLogin(){
+ const [email,setEmail]=useState('');const [pw,setPw]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
+ const go=async()=>{setMsg('');setBusy(true);const {error}=await sb.auth.signInWithPassword({email:email.trim(),password:pw});setBusy(false);if(error)return setMsg(error.message);location.hash=''};
+ return <Shell>
+  <input className={inp} type='email' placeholder='Email' value={email} onChange={e=>setEmail(e.target.value)}/>
+  <PwField placeholder='Password' value={pw} onChange={(e:any)=>setPw(e.target.value)} onKeyDown={(e:any)=>{if(e.key==='Enter')go()}}/>
+  {msg&&<p className='text-sm text-amber-600'>{msg}</p>}
+  <Btn onClick={go} disabled={busy} className='w-full'>{busy?'Signing in…':'Sign in'}</Btn>
+ </Shell>};
 
 function Analytics({tx,accs,cats,groups}:any){
  const [p,setP]=useState('month');const [acc,setAcc]=useState('all');
@@ -270,7 +285,7 @@ function Main({session,pw}:any){
  const settingsView=()=><div className='space-y-5'>{Header('Settings')}
  <Card className='space-y-4'><div className='font-semibold'>Appearance</div><div className='flex gap-2'>{[['system','System'],['light','Light'],['dark','Dark']].map(x=><button key={x[0]} onClick={()=>setPref({theme:x[0]})} className={cx('flex-1 rounded-xl py-2 text-sm font-semibold',(prof.theme||'system')===x[0]?'text-white':'bg-slate-100 dark:bg-zinc-800')} style={(prof.theme||'system')===x[0]?{background:ACCENT}:undefined}>{x[1]}</button>)}</div><div><div className='text-sm mb-2'>Accent colour</div><div className='flex items-center gap-2.5 flex-wrap'>{COLOURS.map(c=><button key={c} onClick={()=>setPref({accent_colour:c})} className={cx('h-8 w-8 rounded-full transition',(prof.accent_colour||'#0ea5a4')===c?'ring-[3px] ring-offset-2 ring-accent dark:ring-offset-zinc-900':'')} style={{background:c}}/>)}<label className='relative h-8 w-8 rounded-full grid place-items-center bg-slate-100 dark:bg-zinc-800 cursor-pointer'><input type='color' value={prof.accent_colour||'#0ea5a4'} onChange={e=>setPref({accent_colour:e.target.value})} className='absolute inset-0 opacity-0 cursor-pointer w-full h-full'/><Icon n='plus' size={14}/></label></div></div></Card>
  <Card className='space-y-3'><div className='font-semibold'>Privacy mode</div><p className='text-xs text-slate-500'>Choose what the eye button hides. Tap the eye on any screen to hide or show.</p>{[['balances','Show everything, hide balances only'],['all','Show everything, hide balances, amounts and merchants']].map(x=><label key={x[0]} className='flex items-center justify-between text-sm py-1 cursor-pointer'><span>{x[1]}</span><input type='radio' className='h-4 w-4 accent-current' checked={hideMode===x[0]} onChange={()=>setHideMode(x[0])}/></label>)}</Card>
- <Card className='space-y-3'><div className='font-semibold'>Security</div><SignInMethods/>{!NATIVE&&<VaultMemory prof={prof} say={say}/>}<RekeyPanel email={session.user.email} onRekey={rekey}/></Card>
+ <Card className='space-y-3'><div className='font-semibold'>Security</div><SignInMethods/><RekeyPanel email={session.user.email} onRekey={rekey}/></Card>
  <Card><div className='flex items-center justify-between mb-3'><div className='font-semibold'>Categories & tags</div><Btn onClick={()=>setM({t:'cat'})}>New</Btn></div><div className='flex flex-wrap gap-2'>{d.cats.map((c:any)=><button key={c.id} onClick={()=>setM({t:'cat',data:c})} className='inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium' style={{background:c.colour+'22',color:c.colour}}>{catIcon(c,15)} {c.name}</button>)}</div></Card>
  <Card><div className='font-semibold mb-3'>Devices</div><Devices did={did} uid={uid}/></Card>
  <Card><div className='font-semibold mb-3'>Import, export & cloud backup</div><Btn kind='ghost' className='w-full mb-3' onClick={()=>d.accs.length?setM({t:'import'}):say('Add an account first')}><span className='inline-flex items-center gap-1.5'><Icon n='upload' size={16}/>Import CSV (Wallet, Spendee, Money Manager, Toshl)</span></Btn><Backup exportCSV={exportCSV} say={say}/></Card>
@@ -317,6 +332,7 @@ export default function App(){
  useEffect(()=>{sb.auth.getSession().then(({data})=>setSession(data.session));const {data:l}=sb.auth.onAuthStateChange((_e,s)=>{if(_e==='PASSWORD_RECOVERY')setRecovery(true);setSession(s);if(!s){lock();clearRem();try{localStorage.removeItem('embun_tab')}catch{}setReady(false);setPw('')}});return()=>l.subscription.unsubscribe()},[]);
  if(hash==='#legal')return <LegalPage/>;
  if(hash==='#forgot')return <ForgotPage/>;
+ if(hash==='#t')return <TestLogin/>;
  if(session===undefined)return <Splash/>;
  if(recovery&&session)return <NewPasswordPage onDone={()=>setRecovery(false)}/>;
  if(!session)return <Auth onAuth={(p:string)=>setPw(p)}/>;
